@@ -6,7 +6,11 @@
   <title>My summary | SMART Patient App</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="meds.js"></script>
   <style>
+    article { border: 1px solid #8886; border-radius: 6px; padding: 0 0.9rem; margin: 0.75rem 0; }
+    article h3 { font-size: 1rem; }
+    summary { cursor: pointer; font-weight: 600; }
     body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
     section { margin-top: 1.5rem; }
     h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
@@ -20,10 +24,10 @@
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <h1>My medicines and health summary</h1>
 
     <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
+      <p>Sign in as the patient. See warnings for your medicines, and share a patient summary with a SMART Health Link.</p>
       <ul>
         <li><a href="./launch.html">Sign in</a></li>
         <li><a href="./health.html">Health check</a></li>
@@ -34,11 +38,17 @@
       <h2>Patient</h2>
       <p id="identity"></p>
 
+      <section>
+        <h2>Medication safety</h2>
+        <p class="muted">Active prescriptions with wording from FDA drug labels. This check can miss warnings and interactions. No match does not mean medicines are safe together. Ask your pharmacist before changing how you take anything.</p>
+        <div id="safety"></div>
+      </section>
+
       <h2>Problems</h2>
       <ul id="problems"></ul>
       <h2>Allergies</h2>
       <ul id="allergies"></ul>
-      <h2>Medications</h2>
+      <h2>All medication records</h2>
       <ul id="medications"></ul>
       <h2>Immunizations</h2>
       <ul id="immunizations"></ul>
@@ -95,6 +105,7 @@
         search(client, "Immunization", id),
         search(client, "Observation", id)
       ]).then(function (rows) {
+        showMedicationSafety(client, rows[3]).catch(showError);
         summary = {
           patient: rows[0],
           problems: rows[1],
@@ -108,11 +119,8 @@
     }
 
     function search(client, type, patientId) {
-      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=20")
-        .then(function (bundle) {
-          return ((bundle && bundle.entry) || []).map(function (entry) { return entry.resource; }).filter(Boolean);
-        })
-        .catch(function () { return []; });
+      return client.request(type + "?patient=" + encodeURIComponent(patientId) + "&_count=50", { pageLimit: 0, flat: true })
+        .catch(function () { return null; }); // null = request failed, [] = nothing returned
     }
 
     function showSummary(data) {
@@ -135,9 +143,9 @@
     function fillList(id, items, label) {
       var list = document.getElementById(id);
       list.textContent = "";
-      if (!items.length) {
+      if (!items || !items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.textContent = items ? "No records returned (this does not confirm there are none)" : "Could not load this section";
         list.appendChild(empty);
         return;
       }
@@ -210,11 +218,11 @@
     function ipsBundle(data) {
       var patient = data.patient;
       var entries = [entry(patient)];
-      var problems = data.problems.map(entry);
-      var allergies = data.allergies.map(entry);
-      var medications = data.medications.map(entry);
-      var immunizations = data.immunizations.map(entry);
-      var results = data.results.map(entry);
+      var problems = (data.problems || []).map(entry);
+      var allergies = (data.allergies || []).map(entry);
+      var medications = (data.medications || []).map(entry);
+      var immunizations = (data.immunizations || []).map(entry);
+      var results = (data.results || []).map(entry);
       entries = entries.concat(problems, allergies, medications, immunizations, results);
 
       var composition = {
