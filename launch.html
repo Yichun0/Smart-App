@@ -31,6 +31,7 @@
 
     // authorize() redirects the browser. Code after it does not run
     // unless the sandbox cannot be reached.
+    sessionStorage.clear(); // forget the previous patient before signing in again
     FHIR.oauth2.authorize({
       // Public client. The sandbox does not require a registered secret.
       clientId: "my_web_app",
