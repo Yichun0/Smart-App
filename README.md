@@ -1,7 +1,28 @@
 # SMART Patient App
+# Medication safety: SMART on FHIR patient app
 
-A patient-facing SMART on FHIR app for GitHub Pages. The patient signs in against the SMART Health IT R4 sandbox. The app builds an International Patient Summary from that record and can create a SMART Health Link for it.
+For patients who want to see warnings about their active prescriptions.
 
+## Added
+Medication cards with dose and frequency, FDA label wording on alcohol, food, drowsiness and sun, mentions of other listed medicines, and MedlinePlus links.
+
+## Data
+- Sandbox: SMART Health IT R4 (synthetic data only)
+- FHIR: Patient, MedicationRequest, Medication, Condition, AllergyIntolerance, Immunization, Observation
+- Outside FHIR: RxNav (ingredients), openFDA (labels). Only drug codes and names are sent.
+
+## Secrets
+Public client, so there is no client secret. fhirclient keeps tokens in sessionStorage. Never commit tokens or passwords, or show them in recordings.
+
+## Limitations
+- Keyword and name matching can miss warnings and drug-class interactions, or show sentences that do not apply.
+- A label may be for a different product or form of the same drug.
+- Only active prescriptions are checked; over-the-counter medicines may be missing.
+- The summary bundle is not validated against the IPS profile.
+- The health link uses a public demo server. Anyone with the link can open it. Use synthetic data only.
+
+## Kill the Clipboard
+"Create health link" encrypts the summary and makes a QR code, so a recipient can view it without the patient retyping it.
 ## Files
 
 | File | Purpose |
