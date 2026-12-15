@@ -67,9 +67,9 @@ function similar(a, b) {
 function sentences(label, fields) {
   var all = fields.flatMap(function (f) { return (label && label[f]) || []; }).join(" ")
     .replace(/\[\s*see [^\]]*\]|\(\s*\d+(\.\d+)?(\s*,\s*\d+(\.\d+)?)*\s*\)/gi, "")
-    .split(/(?<=[.!?])\s+|\s*•\s*/)
+    .split(/(?<=[.!?])\s+|\s*[•■▪]\s*|\s+(?=(?:Uses?|Purpose|Directions|do not take|the smallest|adults and children|children under|if pain|if stomach)\b)/)
     .map(function (t) { return t.replace(/^[\d.\s]+/, "").trim(); })
-    .filter(function (t) { return t.length > 25; });
+    .filter(function (t) { return t.length > 15; });
   return all.reduce(function (kept, t) {
     if (!kept.some(function (k) { return similar(k, t); })) kept.push(t);
     return kept;
@@ -117,15 +117,45 @@ function drawPoints(panel, items, limit) {
   var rest = el("ul", "", details);
   items.slice(limit).forEach(function (t) { el("li", t, rest); });
 }
+// Instructions belong to "How to take" only.
+function isHowTo(t) {
+  return HOW.test(t) || /^(Directions|adults and children|children under|the smallest|do not take more)/i.test(t);
+}
+// The complete, unfiltered label wording for this tab.
+function drawFull(panel, label, name) {
+  var fields = name === "How to take" ? ["indications_and_usage", "purpose", "dosage_and_administration", "information_for_patients"] : TABS[name].fields;
+  var details = el("details", "", panel);
+  el("summary", "Read the full label text", details);
+  var seen = [];
+  fields.forEach(function (f) {
+    var text = ((label && label[f]) || []).join(" ");
+    if (!text || seen.includes(text)) return;
+    seen.push(text);
+    el("h3", f.replace(/_/g, " "), details);
+    el("p", text, details);
+  });
+}
 function drawTab(panel, label, name, shown) {
   panel.textContent = "";
+  drawShort(panel, label, name, shown);
+  drawFull(panel, label, name);
+}
+function drawShort(panel, label, name, shown) {
+  if (name === "How to take") {
+    var uses = sentences(label, ["purpose", "indications_and_usage"]).filter(function (t) { return !/\b(risk|death|addiction)\b/i.test(t); });
+    if (uses.length) {
+      el("h3", "What it is for", panel);
+      drawPoints(panel, uses, 2);
+      el("h3", "Directions", panel);
+    }
+  }
   var all = sentences(label, TABS[name].fields).filter(function (t) {
     return !shown.some(function (a) { return similar(a, t); });
   });
   if (name === "Food and lifestyle") {
     var any = false;
     FOOD.forEach(function (topic) {
-      var hits = all.filter(function (t) { return topic[1].test(t); });
+      var hits = all.filter(function (t) { return topic[1].test(t) && !isHowTo(t) && !/^(Uses?|Purpose)\b/i.test(t); });
       if (!hits.length) return;
       any = true;
       el("h3", topic[0], panel);
@@ -135,7 +165,7 @@ function drawTab(panel, label, name, shown) {
     return;
   }
   var found = all.filter(function (t) {
-    if (!TABS[name].match.test(t)) return false;
+    if (name === "How to take" ? !isHowTo(t) : !TABS[name].match.test(t)) return false;
     // Keep risk statements out of the instructions tab.
     return name !== "How to take" || !/\b(risk|death|fatal|overdose|abuse|addiction|alcohol)\b/i.test(t);
   });
