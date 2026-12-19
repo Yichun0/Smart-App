@@ -1,5 +1,6 @@
 <!doctype html>
 <html lang="en">
+// layer 1, loads the SDK, the QR code library and Atkinson readable font for easy reading
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -7,6 +8,7 @@
 <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+// define styles of the website, colors, dark-mode set, two-column grid if on a phone
 <style>
 :root{color-scheme:light;--bg:#eef4f4;--card:#fff;--ink:#12302f;--line:#b9cfce;--main:#0b6b66;--on:#fff;--alert:#fdecea;--red:#a3201a}
 @media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0e1d1d;--card:#162a2a;--ink:#e6f2f1;--line:#35514f;--main:#6fd0c8;--on:#082221;--alert:#3b1c1a;--red:#ffaaa2}}
@@ -52,6 +54,7 @@ textarea{width:100%;min-height:5rem}
 </section>
 <p id="error" class="alert" hidden></p>
 </main>
+// loads the newest copy of the meds.js file
 <script src="meds.js?v=3"></script>
 <script>
 var params = new URLSearchParams(location.search);
